@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build:
@@ -58,3 +59,19 @@ jobs:
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
+
+      - name: Publish Docker image to GHCR
+        if: github.event_name == 'push'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: |
+          IMAGE_NAME="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
+
+          echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+
+          docker tag cargohub-api:${{ github.sha }} "$IMAGE_NAME:${{ github.sha }}"
+          docker tag cargohub-api:${{ github.sha }} "$IMAGE_NAME:latest"
+
+          docker push "$IMAGE_NAME:${{ github.sha }}"
+          docker push "$IMAGE_NAME:latest"
