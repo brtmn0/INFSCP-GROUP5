@@ -1,0 +1,10 @@
+.git
+.github
+.venv
+.idea
+.secrets
+__pycache__
+*.pyc
+.pytest_cache
+tests
+*.docx
