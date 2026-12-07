@@ -74,7 +74,7 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/cargohub_deploy
           chmod 600 ~/.ssh/cargohub_deploy
-          ssh-keyscan -p "$VM_PORT" "$VM_HOST" >> ~/.ssh/known_hosts
+          ssh-keyscan -v -T 10 -p "$VM_PORT" "$VM_HOST" >> ~/.ssh/known_hosts
 
       - name: Save Docker image
         if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
