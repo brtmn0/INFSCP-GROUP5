@@ -1,18 +1,16 @@
 # This workflow will install Python dependencies, run tests and lint with a single version of Python
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
-
-
+#--cov-fail-under=75
 name: CargoHub CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["**"]
   pull_request:
     branches: ["main"]
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
@@ -46,32 +44,22 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-          python -m pip install flake8
+          python -m pip install ruff pytest-cov
 
-      - name: Run Flake8
+      - name: Run Ruff
         run: |
-          python -m flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
+          python -m ruff check src tests
 
-      - name: Run tests
+      - name: Run unit tests
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
         run: |
-          python -m pytest -v
+          python -m pytest tests/unit -v
+
+      - name: Run full test suite and coverage
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        run: |
+          python -m pytest -v --cov --cov-report=term-missing
 
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
-
-      - name: Publish Docker image to GHCR
-        if: github.event_name == 'push'
-        env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GHCR_USER: ${{ github.actor }}
-        run: |
-          IMAGE_NAME="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
-
-          echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
-
-          docker tag cargohub-api:${{ github.sha }} "$IMAGE_NAME:${{ github.sha }}"
-          docker tag cargohub-api:${{ github.sha }} "$IMAGE_NAME:latest"
-
-          docker push "$IMAGE_NAME:${{ github.sha }}"
-          docker push "$IMAGE_NAME:latest"
