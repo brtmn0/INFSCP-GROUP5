@@ -63,6 +63,27 @@ jobs:
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
+
+      - name: Test VM network connection
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_PORT: ${{ secrets.VM_PORT }}
+        run: |
+          python - <<'PY'
+          import os
+          import socket
+
+          host = os.environ["VM_HOST"]
+          port = int(os.environ["VM_PORT"])
+
+          try:
+              with socket.create_connection((host, port), timeout=8):
+                  print("VM SSH port is reachable from GitHub Actions.")
+          except OSError as error:
+              print(f"VM SSH port is NOT reachable: {error}")
+              raise
+          PY
       
       - name: Prepare SSH connection
         if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
