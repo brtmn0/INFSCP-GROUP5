@@ -63,3 +63,54 @@ jobs:
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
+      
+      - name: Prepare SSH connection
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_PORT: ${{ secrets.VM_PORT }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/cargohub_deploy
+          chmod 600 ~/.ssh/cargohub_deploy
+          ssh-keyscan -p "$VM_PORT" "$VM_HOST" >> ~/.ssh/known_hosts
+
+      - name: Save Docker image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+        run: |
+          docker save "cargohub-api:${GITHUB_SHA}" -o cargohub-api.tar
+
+      - name: Copy image to VM
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_PORT: ${{ secrets.VM_PORT }}
+          VM_USER: ${{ secrets.VM_USER }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          scp -i ~/.ssh/cargohub_deploy -P "$VM_PORT" \
+            cargohub-api.tar \
+            "$VM_USER@$VM_HOST:/tmp/cargohub-api-${IMAGE_TAG}.tar"
+
+      - name: Load and push image to VM registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_PORT: ${{ secrets.VM_PORT }}
+          VM_USER: ${{ secrets.VM_USER }}
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          ssh -i ~/.ssh/cargohub_deploy -p "$VM_PORT" \
+            "$VM_USER@$VM_HOST" \
+            "docker load -i /tmp/cargohub-api-${IMAGE_TAG}.tar && rm /tmp/cargohub-api-${IMAGE_TAG}.tar"
+
+          printf '%s\n' "$REGISTRY_PASSWORD" | \
+            ssh -i ~/.ssh/cargohub_deploy -p "$VM_PORT" \
+            "$VM_USER@$VM_HOST" \
+            "docker login 127.0.0.1:5000 --username cargohub --password-stdin && \
+             docker tag cargohub-api:${IMAGE_TAG} 127.0.0.1:5000/cargohub/cargohub-api:${IMAGE_TAG} && \
+             docker tag cargohub-api:${IMAGE_TAG} 127.0.0.1:5000/cargohub/cargohub-api:latest && \
+             docker push 127.0.0.1:5000/cargohub/cargohub-api:${IMAGE_TAG} && \
+             docker push 127.0.0.1:5000/cargohub/cargohub-api:latest"
