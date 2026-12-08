@@ -53,13 +53,13 @@ item_group_repository: ItemGroupRepositoryInterface = ItemGroupRepository(engine
 item_line_repository: ItemLineRepositoryInterface = ItemLineRepository(engine, ItemLine)
 item_repository: ItemRepositoryInterface = ItemRepository(engine, Item)
 
+warehouse_repository: WarehouseRepositoryInterface = WarehouseRepository(engine)
 warehouse_service: WarehouseServiceInterface = WarehouseService(warehouse_repository)
 item_type_service: ItemTypeServiceInterface = ItemTypeService(item_type_repository)
 item_group_service: ItemGroupServiceInterface = ItemGroupService(item_group_repository)
 item_line_service: ItemLineServiceInterface = ItemLineService(item_line_repository)
 item_service: ItemServiceInterface = ItemService(item_repository, item_line_service, item_group_service, item_type_service)
 
-# routes
 routes: list[AbstractRoute] = [
     WarehouseRoutes(warehouse_service),
     ItemTypeRoutes(item_type_service),
