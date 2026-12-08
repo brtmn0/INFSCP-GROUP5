@@ -18,7 +18,7 @@ jobs:
 
     env:
       DB_USER: pguser
-      DB_PASSWORD: example 
+      DB_PASSWORD: example
 
     services:
       postgres:
@@ -64,81 +64,33 @@ jobs:
         run: |
           python -m pytest -v --cov --cov-report=term-missing
 
+      - name: Build Docker image (verify it builds)
+        run: |
+          docker build --tag cargohub-api:${{ github.sha }} .
+
+  deploy:
+    # Runs directly on the group VM via the self-hosted runner, so no inbound
+    # SSH access is needed (the runner only connects out to GitHub over HTTPS).
+    # Builds the image locally and pushes it to the VM's private registry.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+    needs: build
+    runs-on: [self-hosted, cargohub-vm]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
 
-      - name: Show GitHub runner public IP
-        run: curl -4 https://api.ipify.org
-
-      - name: Test VM network connection
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
+      - name: Push image to VM registry
         env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_PORT: ${{ secrets.VM_PORT }}
-        run: |
-          python - <<'PY'
-          import os
-          import socket
-
-          host = os.environ["VM_HOST"]
-          port = int(os.environ["VM_PORT"])
-
-          try:
-              with socket.create_connection((host, port), timeout=8):
-                  print("VM SSH port is reachable from GitHub Actions.")
-          except OSError as error:
-              print(f"VM SSH port is NOT reachable: {error}")
-              raise
-          PY
-      
-      - name: Prepare SSH connection
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
-        env:
-          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_PORT: ${{ secrets.VM_PORT }}
-        run: |
-          install -m 700 -d ~/.ssh
-          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/cargohub_deploy
-          chmod 600 ~/.ssh/cargohub_deploy
-          ssh-keyscan -v -T 10 -p "$VM_PORT" "$VM_HOST" >> ~/.ssh/known_hosts
-
-      - name: Save Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
-        run: |
-          docker save "cargohub-api:${GITHUB_SHA}" -o cargohub-api.tar
-
-      - name: Copy image to VM
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
-        env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_PORT: ${{ secrets.VM_PORT }}
-          VM_USER: ${{ secrets.VM_USER }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
-          scp -i ~/.ssh/cargohub_deploy -P "$VM_PORT" \
-            cargohub-api.tar \
-            "$VM_USER@$VM_HOST:/tmp/cargohub-api-${IMAGE_TAG}.tar"
-
-      - name: Load and push image to VM registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
-        env:
-          VM_HOST: ${{ secrets.VM_HOST }}
-          VM_PORT: ${{ secrets.VM_PORT }}
-          VM_USER: ${{ secrets.VM_USER }}
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
-          IMAGE_TAG: ${{ github.sha }}
         run: |
-          ssh -i ~/.ssh/cargohub_deploy -p "$VM_PORT" \
-            "$VM_USER@$VM_HOST" \
-            "docker load -i /tmp/cargohub-api-${IMAGE_TAG}.tar && rm /tmp/cargohub-api-${IMAGE_TAG}.tar"
-
           printf '%s\n' "$REGISTRY_PASSWORD" | \
-            ssh -i ~/.ssh/cargohub_deploy -p "$VM_PORT" \
-            "$VM_USER@$VM_HOST" \
-            "docker login 127.0.0.1:5000 --username cargohub --password-stdin && \
-             docker tag cargohub-api:${IMAGE_TAG} 127.0.0.1:5000/cargohub/cargohub-api:${IMAGE_TAG} && \
-             docker tag cargohub-api:${IMAGE_TAG} 127.0.0.1:5000/cargohub/cargohub-api:latest && \
-             docker push 127.0.0.1:5000/cargohub/cargohub-api:${IMAGE_TAG} && \
-             docker push 127.0.0.1:5000/cargohub/cargohub-api:latest"
+            docker login 127.0.0.1:5000 --username cargohub --password-stdin
+          docker tag cargohub-api:${{ github.sha }} 127.0.0.1:5000/cargohub/cargohub-api:${{ github.sha }}
+          docker tag cargohub-api:${{ github.sha }} 127.0.0.1:5000/cargohub/cargohub-api:latest
+          docker push 127.0.0.1:5000/cargohub/cargohub-api:${{ github.sha }}
+          docker push 127.0.0.1:5000/cargohub/cargohub-api:latest
