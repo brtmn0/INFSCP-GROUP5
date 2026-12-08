@@ -16,6 +16,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      DB_USER: pguser
+      DB_PASSWORD: example 
+
     services:
       postgres:
         image: postgres:16
