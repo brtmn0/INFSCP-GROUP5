@@ -1,0 +1,4 @@
+# Teach actionlint about the custom label of the group VM's self-hosted runner.
+self-hosted-runner:
+  labels:
+    - cargohub-vm

@@ -1,5 +1,5 @@
-# This workflow will install Python dependencies, run tests and lint with a single version of Python
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
+# Lint, tests and image build run on GitHub-hosted runners.
+# The deploy job runs on the self-hosted runner installed on the group VM.
 #--cov-fail-under=75
 name: CargoHub CI
 
@@ -60,7 +60,7 @@ jobs:
           python -m pytest tests/unit -v
 
       - name: Run full test suite and coverage
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+        if: github.event_name == 'pull_request' || github.ref_name == 'main'
         run: |
           python -m pytest -v --cov --cov-report=term-missing
 
@@ -87,10 +87,12 @@ jobs:
       - name: Push image to VM registry
         env:
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+          REGISTRY: 127.0.0.1:5000/cargohub/cargohub-api
+          IMAGE_TAG: ${{ github.sha }}
         run: |
           printf '%s\n' "$REGISTRY_PASSWORD" | \
             docker login 127.0.0.1:5000 --username cargohub --password-stdin
-          docker tag cargohub-api:${{ github.sha }} 127.0.0.1:5000/cargohub/cargohub-api:${{ github.sha }}
-          docker tag cargohub-api:${{ github.sha }} 127.0.0.1:5000/cargohub/cargohub-api:latest
-          docker push 127.0.0.1:5000/cargohub/cargohub-api:${{ github.sha }}
-          docker push 127.0.0.1:5000/cargohub/cargohub-api:latest
+          docker tag cargohub-api:"$IMAGE_TAG" "$REGISTRY:$IMAGE_TAG"
+          docker tag cargohub-api:"$IMAGE_TAG" "$REGISTRY:latest"
+          docker push "$REGISTRY:$IMAGE_TAG"
+          docker push "$REGISTRY:latest"
