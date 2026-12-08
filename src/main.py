@@ -14,27 +14,32 @@ from repository.interface.item_group_repository_interface import ItemGroupReposi
 from repository.interface.item_line_repository_interface import ItemLineRepositoryInterface
 from repository.interface.item_repository_interface import ItemRepositoryInterface
 from repository.interface.item_type_repository_interface import ItemTypeRepositoryInterface
+from repository.interface.location_repository_interface import LocationRepositoryInterface
 from repository.interface.warehouse_repository_interface import WarehouseRepositoryInterface
 from repository.item_group_repository import ItemGroupRepository
 from repository.item_line_repository import ItemLineRepository
 from repository.item_repository import ItemRepository
 from repository.item_type_repository import ItemTypeRepository
+from repository.location_repository import LocationRepository
 from repository.warehouse_repository import WarehouseRepository
 from routes.abstract_route import AbstractRoute
 from routes.item_group_routes import ItemGroupRoutes
 from routes.item_line_routes import ItemLineRoutes
 from routes.item_routes import ItemRoutes
 from routes.item_type_routes import ItemTypeRoutes
+from routes.location_routes import LocationRoutes
 from routes.warehouse_routes import WarehouseRoutes
 from service.interface.item_group_service_interface import ItemGroupServiceInterface
 from service.interface.item_line_service_interface import ItemLineServiceInterface
 from service.interface.item_service_interface import ItemServiceInterface
 from service.interface.item_type_service_interface import ItemTypeServiceInterface
+from service.interface.location_service_interface import LocationServiceInterface
 from service.interface.warehouse_service_interface import WarehouseServiceInterface
 from service.item_group_service import ItemGroupService
 from service.item_line_service import ItemLineService
 from service.item_service import ItemService
 from service.item_type_service import ItemTypeService
+from service.location_service import LocationService
 from service.warehouse_service import WarehouseService
 
 # reads the variables from the .env file in the root of the project
@@ -52,6 +57,7 @@ item_type_repository: ItemTypeRepositoryInterface = ItemTypeRepository(engine, I
 item_group_repository: ItemGroupRepositoryInterface = ItemGroupRepository(engine, ItemGroup)
 item_line_repository: ItemLineRepositoryInterface = ItemLineRepository(engine, ItemLine)
 item_repository: ItemRepositoryInterface = ItemRepository(engine, Item)
+location_repository: LocationRepositoryInterface = LocationRepository(engine)
 
 warehouse_repository: WarehouseRepositoryInterface = WarehouseRepository(engine)
 warehouse_service: WarehouseServiceInterface = WarehouseService(warehouse_repository)
@@ -59,8 +65,10 @@ item_type_service: ItemTypeServiceInterface = ItemTypeService(item_type_reposito
 item_group_service: ItemGroupServiceInterface = ItemGroupService(item_group_repository)
 item_line_service: ItemLineServiceInterface = ItemLineService(item_line_repository)
 item_service: ItemServiceInterface = ItemService(item_repository, item_line_service, item_group_service, item_type_service)
+location_service: LocationServiceInterface = LocationService(location_repository, warehouse_service)
 
 routes: list[AbstractRoute] = [
+    LocationRoutes(location_service),
     WarehouseRoutes(warehouse_service),
     ItemTypeRoutes(item_type_service),
     ItemGroupRoutes(item_group_service),
