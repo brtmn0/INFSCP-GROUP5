@@ -1,4 +1,4 @@
-from dto.warehouse_response import WarehouseResponse
+from dto.warehouse.warehouse_response import WarehouseResponse
 from entity.warehouse import Warehouse
 
 

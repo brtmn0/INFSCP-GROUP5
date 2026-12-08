@@ -2,9 +2,8 @@ from typing import List, Annotated
 
 from fastapi import APIRouter, Path, Body, Query
 
-from dto.error_response import ErrorResponse
-from dto.warehouse_request import WarehouseRequest
-from dto.warehouse_response import WarehouseResponse
+from dto.warehouse.warehouse_request import WarehouseRequest
+from dto.warehouse.warehouse_response import WarehouseResponse
 from entity.warehouse import Warehouse
 from mapper.warehouse_mapper import WarehouseMapper
 from routes.abstract_route import AbstractRoute

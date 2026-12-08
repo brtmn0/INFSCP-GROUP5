@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from dto.warehouse_request import WarehouseRequest
+from dto.warehouse.warehouse_request import WarehouseRequest
 from entity.warehouse import Warehouse
 from exceptions.warehouse_not_found_error import WarehouseNotFoundError
 from repository.interface.warehouse_repository_interface import WarehouseRepositoryInterface

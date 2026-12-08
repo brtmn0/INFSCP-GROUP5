@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from dto.warehouse_request import WarehouseRequest
+from dto.warehouse.warehouse_request import WarehouseRequest
 from entity.warehouse import Warehouse
 
 
@@ -28,7 +28,10 @@ class WarehouseServiceInterface(ABC):
                 warehouse_id (int): The warehouse id
 
             Returns:
-                warehouse Warehouse|None: The warehouse
+                warehouse Warehouse: The warehouse
+
+            Raises:
+                WarehouseNotFoundException: If the warehouse was not found
         """
         pass
 
@@ -42,7 +45,10 @@ class WarehouseServiceInterface(ABC):
                 warehouse_request (WarehouseRequest): The warehouse fields to update
 
             Returns:
-                warehouse Warehouse|None: The updated warehouse
+                warehouse Warehouse: The updated warehouse
+
+            Raises:
+                WarehouseNotFoundException: If the warehouse was not found
         """
         pass
 
@@ -55,7 +61,7 @@ class WarehouseServiceInterface(ABC):
                 warehouse_request (WarehouseRequest): The warehouse to create
 
             Returns:
-                warehouse Warehouse|None: The created warehouse
+                warehouse Warehouse: The created warehouse
         """
         pass
 
@@ -69,5 +75,8 @@ class WarehouseServiceInterface(ABC):
 
             Returns:
                 bool: True if the warehouse was successfully deleted otherwise False
+
+            Raises:
+                WarehouseNotFoundException: If the warehouse was not found
         """
         pass
