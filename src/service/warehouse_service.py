@@ -1,7 +1,7 @@
 import logging
 from datetime import datetime
 
-from dto.warehouse_request import WarehouseRequest
+from dto.warehouse.warehouse_request import WarehouseRequest
 from entity.warehouse import Warehouse
 from exceptions.warehouse_not_found_error import WarehouseNotFoundError
 from repository.interface.warehouse_repository_interface import WarehouseRepositoryInterface
@@ -14,8 +14,9 @@ class WarehouseService(WarehouseServiceInterface):
     def __init__(self, warehouse_repository: WarehouseRepositoryInterface):
         self._warehouse_repository = warehouse_repository
 
-    def get_all_warehouses(self) -> list[Warehouse]:
-        warehouses = self._warehouse_repository.get_all()
+    def get_all_warehouses(self, page: int) -> list[Warehouse]:
+        offset = (page - 1) * 20
+        warehouses = self._warehouse_repository.get_all(offset, 20)
         logger.debug("Retrieved %d warehouses", len(warehouses))
         return warehouses
 
