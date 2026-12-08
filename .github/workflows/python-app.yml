@@ -68,6 +68,9 @@ jobs:
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
 
+      - name: Show GitHub runner public IP
+        run: curl -4 https://api.ipify.org
+
       - name: Test VM network connection
         if: github.event_name == 'push' && github.ref == 'refs/heads/cicd'
         env:
