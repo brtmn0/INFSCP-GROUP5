@@ -12,7 +12,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
@@ -53,15 +52,32 @@ jobs:
           python -m flake8 src tests --count --select=E9,F63,F7,F82 --show-source --statistics
 
       - name: Run tests
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: "5432"
+          DB_USER: pguser
+          DB_PASSWORD: example
+          DB_NAME: database
         run: |
           python -m pytest -v
+
+  # Only publish the school server image after tests pass on main.
+  publish:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
 
       - name: Build Docker image
         run: |
           docker build --tag cargohub-api:${{ github.sha }} .
 
       - name: Publish Docker image to GHCR
-        if: github.event_name == 'push'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GHCR_USER: ${{ github.actor }}

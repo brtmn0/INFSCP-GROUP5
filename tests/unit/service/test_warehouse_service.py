@@ -40,7 +40,8 @@ class TestWarehouseService:
         warehouses = [Warehouse(id=1, code="WH-ONE"), Warehouse(id=2, code="WH-TWO")]
         repository.get_all.return_value = warehouses
 
-        assert service.get_all_warehouses() == warehouses
+        assert service.get_all_warehouses(page=2) == warehouses
+        repository.get_all.assert_called_once_with(20, 20)
 
     def test_get_warehouse_by_id_returns_the_warehouse_from_the_repository(self, service, repository):
         warehouse = Warehouse(id=1, code="WH-ONE")
