@@ -42,6 +42,11 @@ This starts the database on `localhost:5432`.
 There are no scripts to run by hand. When the API starts, it creates the tables that are
 missing and fills the empty ones with the JSON files in the `data` folder. A table that already has data is skipped, so starting the API again does not add the data twice.
 
+Set `SEED_DATA=false` in `.env` to create missing tables without importing fixture data.
+Use this for custom datasets or to keep a deliberately emptied table empty across restarts.
+Inventory rows reference items and locations. PostgreSQL generates inventory IDs because
+`inventory.json` only identifies rows by item and location.
+
 ### Docker
 
 We only use Docker for the database. The containers are described in `compose.yml`, which
